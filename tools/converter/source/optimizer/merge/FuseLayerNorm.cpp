@@ -60,10 +60,12 @@ FuseLayerNorm::FuseLayerNorm() {
         }
         EXPRP mul_3 = expr->inputs().at(0)->expr().first;
         EXPRP beta  = expr->inputs().at(1)->expr().first;
+        int beta_index = 1;
         if(helpers::IsBinaryMul(beta) && helpers::IsConstant(mul_3)) {
             auto temp = beta;
             beta = mul_3;
             mul_3 = temp;
+            beta_index = 0;
         }
         if (!helpers::IsBinaryMul(mul_3) || !helpers::IsConstant(beta)) {
             return false;
@@ -158,7 +160,7 @@ FuseLayerNorm::FuseLayerNorm() {
         // Cache the variables to build layer normalization.
         x_var_       = x_var;
         gamma_var_   = mul_3->inputs().at(gamma_index);
-        beta_var_    = expr->inputs().at(1);
+        beta_var_    = expr->inputs().at(beta_index);
         epsilon_var_ = add_2->inputs().at(1);
         return true;
     };

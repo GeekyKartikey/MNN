@@ -6,7 +6,7 @@
 //  Copyright © 2018, Alibaba Group Holding Limited
 //
 
-#include <algorithm>
+#include <cstdint>
 #include <unordered_map>
 #include <vector>
 
@@ -190,21 +190,17 @@ bool ReductionBroadcastsOverAxes(EXPRP expr, const std::vector<int>& axes) {
     if (nullptr == param) {
         return false;
     }
-    if (param->keepDims()) {
-        return true;
-    }
-    if (axes.empty()) {
+    // GeometryLayernorm assumes a contiguous range in the original order.
+    if (axes.empty() || (axes.front() < 0 && axes.back() >= 0)) {
         return false;
     }
-    std::vector<int> sortedAxes = axes;
-    std::sort(sortedAxes.begin(), sortedAxes.end());
-    sortedAxes.erase(std::unique(sortedAxes.begin(), sortedAxes.end()), sortedAxes.end());
-    for (int i = 0; i < static_cast<int>(sortedAxes.size()); ++i) {
-        if (sortedAxes[i] != i) {
+    int64_t expected = axes.front();
+    for (int axis : axes) {
+        if (axis != expected++) {
             return false;
         }
     }
-    return true;
+    return param->keepDims() || axes.front() == 0;
 }
 
 bool IsConvolution(EXPRP expr) {
